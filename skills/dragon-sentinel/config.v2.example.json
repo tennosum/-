@@ -1,0 +1,24 @@
+{
+  "threshold": 12,
+  "metadata_max_age_s": 120,
+  "registry": "/absolute/path/to/bindings.json",
+  "tasks_root": "/absolute/path/to/tasks",
+  "mailbox_state": "/absolute/path/to/mailbox-state.json",
+  "previous_snapshot": null,
+  "overview_workspace": false,
+  "seat_defaults": {
+    "adapter": "codex-jsonl",
+    "compact_event": "compacted",
+    "selector_verified": false,
+    "discover_process": true
+  },
+  "seats": [
+    {
+      "id": "engineer-a",
+      "worktree": "/absolute/path/to/worktree",
+      "next_brief": "/absolute/path/to/NEXT-BRIEF.md",
+      "handoff": "/absolute/path/to/handoff.json",
+      "gate_snapshot": null
+    }
+  ]
+}
