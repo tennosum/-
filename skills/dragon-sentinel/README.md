@@ -1,4 +1,4 @@
-# 龙之耳 Dragon Sentinel v0.2.0
+# 龙之耳 Dragon Sentinel v0.2.1
 
 只采集，不唤醒；只呈报，不越权。根据督工的现场回函实现，Python 3.8+ 标准库；Git 仅用于可选的工作区观察。没有网络、模型请求、守护进程、写入或自动处置。使用可信本地配置、普通文件和工作区。
 
@@ -22,7 +22,7 @@ python3 -B -m unittest -v test_v2
 
 `registry` 指向现有 bindings.json，格式 `{"seats":[{"id":"engineer-a","session_id":"session-id","log":"/path/to/rollout.jsonl"}]}`。每次读取，不缓存，缺失/无效则返回错误，不回落旧绑定。`seat_defaults` 提供共享参数，`seats` 提供按 ID 配置的工作区等固定字段；注册表字段优先。动态绑定的 session_id、log、pid、start_ticks、snapshot 不从旧配置继承。固定 task_snapshot 仍需匹配当前 session_id。
 
-宿主仍需在换棒后更新自己的注册表；本工具不会自动发现新会话。Codex 读取首条 session_meta.payload.session_id/id 对照实际 SID。`discover_process:true` 时使用现有思路，仅匹配 /proc argv[0] basename=codex 且连续 exec resume SID，再读取 start_ticks；多匹配或看不见则未知，不表示死亡。没有 /proc uptime/btime 时不推算进程墙钟起始时间。PID 和 start_ticks 也可由宿主提供，关闭 discover_process 即可使用。静态 `seats` 配置仍可读取旧 v1 的字段；缺少 SID 时无法确认绑定或比较跨次会话。
+宿主仍需在换棒后更新自己的注册表；本工具不会自动发现新会话。Codex 读取首条 session_meta.payload.session_id/id 对照实际 SID。`discover_process:true` 时使用现有思路，仅匹配 /proc argv[0] basename=codex 且 exec resume 后紧接 SID，或仅插入已现场确认的无值开关 --skip-git-repo-check 再接 SID；SID 精确匹配，不以任意 token 共现作为证据，再读取 start_ticks；多匹配或看不见则未知，不表示死亡。没有 /proc uptime/btime 时不推算进程墙钟起始时间。PID 和 start_ticks 也可由宿主提供，关闭 discover_process 即可使用。静态 `seats` 配置仍可读取旧 v1 的字段；缺少 SID 时无法确认绑定或比较跨次会话。
 
 ### 活动、压缩（P0）
 
@@ -52,4 +52,4 @@ DSH 0.2.1-rc.2 原生 zstd 为多帧拼接。本版不调用不确定的解压�
 
 ## 验证与限制
 
-容器合成测试覆盖计数/活动、2 MiB 单行、残缺日志、SID 错绑、未核验选择器、动态注册表、信箱语义/过期、候选任务、快照/门禁指纹、delta、DSH 解码后事件及 PID 身份。尚未在 Android 真机跑新版；需现场复验真实任务与信箱状态。扫描上限 128 MiB/日志、4 MiB/行、256 KiB/元数据、32 席、4096 目录；超限不冒充完整事实。JSON 解析可能读取含正文的字节，但只提取白名单元数据，不保存、不输出正文。/proc cmdline 只用于匹配，不输出参数。Git 只针对可信配置的工作区；不执行远程命令。原 v1 保持可用。
+容器合成测试覆盖计数/活动、2 MiB 单行、残缺日志、SID 错绑、未核验选择器、动态注册表、信箱语义/过期、候选任务、快照/门禁指纹、delta、DSH 解码后事件及 PID 身份。v0.2.0 已由督工在 Android 真机只读验证 overview、inspect（两席）、anomalies、压缩数/delta、信箱、工作区及 gate 语义。现场发现 argv 中插入 --skip-git-repo-check 导致 process=unknown；v0.2.1 修复此匹配并增加正反例和模拟 /proc 的回归测试。v0.2.1 尚需真机复验 process、候选在途及 1.6 新 SID/信箱，不改变 last_exit_code 的历史已退出任务语义。扫描上限 128 MiB/日志、4 MiB/行、256 KiB/元数据、32 席、4096 目录；超限不冒充完整事实。JSON 解析可能读取含正文的字节，但只提取白名单元数据，不保存、不输出正文。/proc cmdline 只用于匹配，不输出参数。Git 只针对可信配置的工作区；不执行远程命令。原 v1 保持可用。
