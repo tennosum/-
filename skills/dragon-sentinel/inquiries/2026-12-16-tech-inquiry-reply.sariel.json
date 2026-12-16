@@ -1,0 +1,217 @@
+{
+  "schema": "dragon-sentinel-tech-inquiry-reply",
+  "from": "sariel",
+  "to": "veronica",
+  "collected_at": "2026-12-16T19:33:00+08:00",
+  "environment": {
+    "python": "3.12.3",
+    "git": "2.43.0",
+    "codex_cli": "0.174.0",
+    "dsh": "0.2.1-rc.2",
+    "node": "v22.23.2",
+    "kernel": "Linux 6.12.58-android16 aarch64 (Tdsh proot Ubuntu container on Android 16)",
+    "uid_in_container": 0,
+    "proc_visibility": {
+      "numeric_pid_dirs": 10,
+      "stat_cmdline_readable": 10,
+      "proc_1": "absent",
+      "proc_uptime": "PermissionError",
+      "proc_stat": "PermissionError",
+      "ps": "runs but prints 'Unable to get system boot time'"
+    }
+  },
+  "seat_registry": {
+    "static_bindings": "/root/dragon-sentinel-local/bindings.json",
+    "refreshed_config": "/root/dragon-sentinel-local/sentinel.local.json",
+    "unified_registry": false,
+    "product_db_note": "龙庭 .state/roundtable.sqlite3 的 seats/atelier_seat 是产品名册与演示席，不含两个 Codex 执行席的 session/pid",
+    "updates": {
+      "session_id_and_log": "换棒/重开会话后由督工（宿主）更新 bindings.json；dispatch.sh resume 会把 session.id 写进任务目录。",
+      "pid_and_start_ticks": "local_adapter.py 每次查询时从 /proc 匹配 argv[0]=codex 且含 exec resume <session_id> 的进程并读 /proc/<pid>/stat 第22字段。",
+      "session_to_seat": "仅 bindings.json 的 id ↔ session_id 映射；产品库无此外键。"
+    },
+    "seats": [
+      {
+        "id": "engineer-a",
+        "workspace": "/root/dragontable",
+        "worktree": "/root/dragontable/.ui-work/r05",
+        "session_id": "<uuid-engineer-a>",
+        "log": "/root/.codex/sessions/2026/12/15/rollout-<ts>-<uuid-engineer-a>.jsonl",
+        "adapter": "codex-jsonl",
+        "compact_event": "compacted",
+        "selector_verified": true,
+        "compactions": 12,
+        "threshold": 12,
+        "flags": ["threshold_reached"],
+        "process": "unknown",
+        "latest_task": {
+          "id": "20261216-101357-ENG-A-P15-042-WINDOW1",
+          "exit_code": 0,
+          "state_derived": "exited_0"
+        }
+      },
+      {
+        "id": "expert-design",
+        "workspace": "/root/dragon-design",
+        "session_id": "<uuid-expert-design>",
+        "log": "/root/.codex/sessions/2026/12/15/rollout-<ts>-<uuid-expert-design>.jsonl",
+        "adapter": "codex-jsonl",
+        "compact_event": "compacted",
+        "selector_verified": true,
+        "compactions": 11,
+        "threshold": 12,
+        "flags": ["midpoint_observe"],
+        "process": "present",
+        "pid": 11094,
+        "start_ticks": 2121705,
+        "latest_task": {
+          "id": "20261216-103022-EXPERT-P15-042-DEVICE-WALK",
+          "exit_code": null,
+          "state_derived": "running"
+        }
+      }
+    ]
+  },
+  "codex": {
+    "log_path_pattern": "/root/.codex/sessions/YYYY/MM/DD/rollout-<timestamp>-<session_id>.jsonl",
+    "session_meta_keys": ["session_id", "id", "timestamp", "cwd", "originator", "cli_version", "source", "thread_source", "model_provider", "history_mode", "context_window", "base_instructions"],
+    "top_level_types": ["response_item", "event_msg", "token_usage_record", "world_state", "turn_context", "compacted", "session_meta"],
+    "event_msg_types": ["item_completed", "token_count", "thread_settings_applied", "task_started", "task_complete"],
+    "response_item_types": ["function_call", "function_call_output", "reasoning", "message", "web_search_call"],
+    "compacted_event": {"type": "compacted", "top_level": true, "payload_keys": ["message", "replacement_history", "replacement_history_metadata", "retained_context", "window_number", "first_window_id", "previous_window_id", "window_id", "compaction_response_id", "latest_token_usage_record", "resume_metadata"]},
+    "separate_start_success_failure_compaction_events": false,
+    "selector_verified": true,
+    "verification": "compacted 事件数 A=12 / 专家=11，与各自全部 run.log 中 'context compacted' 次数 12 / 11 一致",
+    "log_rotation": "未观察到轮换/截断；每个会话一个 rollout 文件持续追加（本次核对时 A 19.3MB、专家 43.0MB）。其他配置/未来策略 unknown。",
+    "max_line_observed_bytes": 1346938,
+    "max_line_note": "原版 MAX_LINE=1 MiB 会被 >1 MiB 工具输出行触发 partial_or_oversize_line；本地适配为 4 MiB。"
+  },
+  "state_machine": {
+    "mailbox_fsm": {
+      "module": "/root/dispatch/mailbox_fsm.py",
+      "state_file": "/root/dragontable/.mailbox-state.json",
+      "poll_interval_s": 15,
+      "states": ["idle", "updated"],
+      "state_update_rule": "信箱 sha256 变化且 != acked_digest 时置 updated；ack 由督工写入 acked_digest=digest & state=idle。FSM 自身不会自动清回 idle。"
+    },
+    "task_dirs": {
+      "root": "/sdcard/dsh/协作/tasks",
+      "dir_pattern": "YYYYMMDD-HHMMSS-<TAG>（UTC）",
+      "files": ["card.md", "meta.txt", "run.log", "session.id", "exit.code"],
+      "states_derived": ["running (无 exit.code)", "exited_<code> (exit.code 存在)"],
+      "central_pointer": false,
+      "current_inferred": {"engineer-a": "idle; latest exit=0", "expert-design": "running (DEVICE-WALK)"},
+      "note": "历史目录中有 18 个无 exit.code（含旧的），不能只凭缺失 exit.code 当在途；需结合 session/时间/进程。"
+    },
+    "product_db": {
+      "path": "/root/dragontable/.state/roundtable.sqlite3",
+      "tables": {"tasks": ["id", "meeting", "state", "created", "updated", "pid", "identity", "exit_code", "session", "model", "provider", "detail", "response", "reply_id", "terminal"], "atelier_job": ["state"], "org_headless_runs": ["status", "seat", "session", "exit_code", "started", "finished"], "atelier_seat": ["id", "engine", "model", "state"], "org_runtime": ["seat", "stage", "session", "provider", "method", "error"], "org_headless_sessions": ["session", "seat", "lifecycle", "created", "retired"]},
+      "observed_states": {"tasks.state": ["completed"], "atelier_job.state": ["done", "failed", "waiting"], "org_headless_runs.status": ["completed", "canceled"], "atelier_seat.state": ["ready"]},
+      "note": "这些是龙庭产品任务表，不等同于督工 Codex 任务目录。"
+    },
+    "fields_available": {
+      "current_task_id": "可派生（最新任务目录 / session.id 匹配），无集中字段",
+      "task_start_time": "可派生（任务目录名时间戳 UTC / 目录 ctime）",
+      "last_activity_time": "可派生（run.log mtime 或 session JSONL 最后 timestamp）",
+      "last_turn_time": "可派生（event_msg task_started/task_complete 的 timestamp/started_at/completed_at）",
+      "inflight_count": "无字段；可派生（无 exit.code 且活跃的目录；需排除历史）",
+      "last_exit_code": "有：任务目录 exit.code",
+      "last_task_state": "可派生（exit.code 有无 + 退出码）",
+      "process_start_ticks": "有：/proc/<pid>/stat 第22字段（经 comm 截取后 fields[19]）",
+      "process_start_wall_time": "unknown：/proc/uptime 与 /proc/stat(btime) 不可读，ps 报无法获取系统启动时间"
+    }
+  },
+  "mailbox": {
+    "path": "/root/dragontable/龙庭工程工作员交互信箱，请及时保持联络.md",
+    "state_file": "/root/dragontable/.mailbox-state.json",
+    "state_fields_sample": {"digest": "<sha256>", "acked_digest": "<sha256>", "state": "updated", "hits": 62, "updated_at": 1797420529.4, "checked_at": 1797420544.4},
+    "state_enum": ["idle", "updated"],
+    "hits_meaning": "信箱文件 sha256 累计变化次数（不是信件数；ack 不改变信箱文件）",
+    "updated_at_meaning": "最近一次信箱 digest 变化时间（Unix秒）",
+    "checked_at_meaning": "FSM 最近一次轮询时间（每15秒刷新）",
+    "ack_mechanism": "督工读信后把 acked_digest 设为 digest 并把 state 置 idle（写 .mailbox-state.json）",
+    "letter_records": "Markdown 标题 '### YYYY-MM-DD HH:MM HKT · 发送者 · 主题'（最新在上）；无独立信件 ID/已读标记/去重机制",
+    "true_pending_count": false,
+    "pending_workaround": "本地适配器 pending = 0 当 state==idle 且 digest==acked_digest，否则 1（二值，不是计数）",
+    "last_ack_time": "unknown（无专门字段；可从 DUTY-LOG/人工记录，或 ack 当时 checked_at 近似）",
+    "mailbox_update_time": "updated_at 字段"
+  },
+  "workspace_handoff": {
+    "workspace_from": "Codex session_meta.payload.cwd（也由 dispatch 调用参数 WD 给定）",
+    "engineer_a_files": {
+      "next_brief": "/root/dragontable/NEXT-BRIEF.md",
+      "handoffs": "/root/dragontable/HANDOFF-YYYY-MM-DD[-suffix].json（最新 HANDOFF-2026-12-16-R05-A.json）",
+      "memory": "/root/dragontable/.work-memory/r05.json（AGENTS.md 指向；r05/memory.py --refresh 更新）",
+      "checkpoint": "/root/dragontable/CHECKPOINT.md",
+      "phase15": "/root/dragontable/phase15/（指导、DUTY-LOG、协议副本、OWNER-ORDER）"
+    },
+    "expert_files": {
+      "progress": "/root/dragon-design/DESIGN-PROGRESS.json",
+      "role": "/root/dragon-design/DESIGN-ROLE.md",
+      "design_dir": "/root/dragon-design/design/",
+      "inject": "/root/dragon-design/PHASE15-EXPERT-INJECT.json"
+    },
+    "protocol_v1": {
+      "files": ["handoff.json", "host-context.json", "review.json"],
+      "examples": "/root/dragontable/phase15/handoff-protocol-v1/assets/",
+      "schemas": "/root/dragontable/phase15/handoff-protocol-v1/references/*.schema.json",
+      "validator": "/root/dragontable/phase15/handoff-protocol-v1/scripts/validate_handoff.py",
+      "threshold": 12,
+      "trial_triggered": false
+    },
+    "gate_conditions": [
+      "handoff.json + host-context.json 结构校验通过（check）",
+      "证据根只读、普通文件、相对路径、SHA-256 与 host-context 清单一致",
+      "review.json：decision=PASS 且六项审查全 true；冲突/重要节点需 SUPERVISOR 复审",
+      "全部 requirements 均为 VERIFIED 时拒绝作为普通计划换棒（走现行验收）",
+      "gate 成功后宿主还须确认：当前检查点一致、无在途写入、无撤权/终验"
+    ],
+    "gate_result_readable": "仅 validate_handoff.py 的 stdout JSON 与退出码（0 通过 / 2 拒绝）；没有持久化的 gate 结果文件；尚未在真实席位触发换棒",
+    "handoff_complete_flag": "无机器标记；靠 mailbox 信件 + DUTY-LOG + 任务目录 + 人工确认",
+    "stop_restart_flags": "无专用标记；以督工信箱指令 + ctl.sh stop/start 为准",
+    "sha_records": ["/root/dragontable/.evidence/r05/rc2/SHA256SUMS", "/root/.dragon-host-backup/20261216T1752-preserve/MANIFEST.sha256", "handoff 协议证据 SHA 清单", "org_seat_memory.sha256"]
+  },
+  "dsh": {
+    "version": "0.2.1-rc.2",
+    "session_root": "/root/.dsh/sessions/--root--/",
+    "session_file": "session-<id>/session.v4.jsonl.zstd",
+    "current_governor_session": "session-11e71085-5f04-4d37-8c7c-11b12a770e9a (cwd /root, parent session-efb12538-e118-4573-b1f6-d39a4c639639)",
+    "format": "concatenated checksummed zstd frames（头帧 + 每批 append 帧）；普通单帧解压只得到 session header，需逐帧解码",
+    "record_shape": {"type": "string", "seq": "int", "time": "epoch_ms", "data": "object"},
+    "event_types_observed": ["session", "turn/start", "step/start", "step/end", "turn/end", "assistant/message", "tool/call", "tool/result", "job/registered", "job/settled", "user/message", "system/message", "compaction/start", "compaction/summary", "compaction/end", "compaction/prune", "..."],
+    "compaction_count_source": "count of compaction/end (compaction/start/summary/end/prune are separate types)",
+    "current_session_stats_as_of_check": {"lines": 2955, "turn_start": 55, "compaction_end": 2, "compaction_prune": 5, "last_event_age_s": 0},
+    "parent_session_stats": {"compaction_end": 1, "turn_start": 27},
+    "activity": "最后一条带 time 的记录（epoch ms）+ 会话文件 mtime；有 turn/start→turn/end、step/start→step/end 序列可判断轮次",
+    "compaction_count_readable": true,
+    "shared_host_state": "龙庭产品 DB 的 org_headless_runs 等是跨引擎的产品运行记录；督工侧目前无 Codex+DSH 统一只读快照（Codex 用任务目录/rollout，DSH 用 DSH session 日志）",
+    "unified_snapshot": "不存在现成统一快照；可由宿主生成（Codex 用 compacted 计数，DSH 用 compaction/end 计数）"
+  },
+  "v010": {
+    "install_dir": "/root/dragon-sentinel",
+    "local_adapter_dir": "/root/dragon-sentinel-local",
+    "entry": "/root/dragon-sentinel-local/local_adapter.py",
+    "read_only_interfaces": ["overview", "inspect <seat>", "anomalies"],
+    "runtime_ms": [477, 414],
+    "output_sample": {"schema": 1, "observed_at_epoch": 1797420761, "threshold": 12, "seats": [{"id": "engineer-a", "process": "unknown", "compactions": 12, "flags": ["threshold_reached"]}, {"id": "expert-design", "process": "present", "compactions": 11, "flags": ["midpoint_observe"]}], "mailbox": {"pending": 1, "quality": "fresh"}, "model_calls": 0, "session_triggers": 0},
+    "known_issues": [
+      "原版 MAX_LINE=1MiB 遇到大工具输出行会令整份日志判未知；本地改为4MiB",
+      "每次全量扫描日志（19MB+43MB），约0.4-0.5秒；无增量",
+      "正在写入的日志尾行可能不完整→compactions=null（安全未知）",
+      "席位新会话需手工更新 bindings.json；无自动发现",
+      "mailbox pending 只能二值，不是实际未处理数",
+      "不支持 DSH 原生格式（需另写适配）",
+      "进程 unknown 不证明死亡；start_ticks 无绝对时间换算",
+      "不检查换棒 gate、不读交接阈值状态、不读任务状态"
+    ]
+  },
+  "reusable_modules": [
+    {"path": "/root/dispatch/dispatch.sh", "usage": "dispatch.sh run <CARD> <WD> [EFFORT] [TAG] | resume <SID> <CARD> <WD> <TAG>", "writes": "task dir: card.md, session.id, meta.txt, run.log, exit.code"},
+    {"path": "/root/dispatch/mailbox_fsm.py", "usage": "常驻轮询；产出 .mailbox-state.json（15s）"},
+    {"path": "/root/dragontable/ctl.sh", "usage": "start|stop 18765 服务（原 env）"},
+    {"path": "/root/dragontable/phase15/handoff-protocol-v1/scripts/validate_handoff.py", "usage": "check|gate --handoff --context --evidence-root [--review] --exit 0/2"},
+    {"path": "/root/dragontable/r05/memory.py", "usage": "python3 -B r05/memory.py --refresh（更新 r05.json 与 NEXT-BRIEF）"},
+    {"path": "/root/dragontable/ct.py", "usage": "宿主桥/手机控制辅助；ct status|db|...（具体见 HANDOFF）"},
+    {"path": "/root/dragon-sentinel-local/local_adapter.py", "usage": "本 v0.1 本地适配：刷新 pid/start_ticks 与 mailbox snapshot 后调 preflight"}
+  ]
+}
