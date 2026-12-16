@@ -67,6 +67,37 @@ class Tests(unittest.TestCase):
     def test_pid(self):
         import os
         ticks,_=s.proc_info(os.getpid()); self.assertIsNotNone(ticks); self.assertEqual(s.process({'pid':os.getpid(),'start_ticks':ticks})[0],'present'); self.assertEqual(s.process({'pid':os.getpid(),'start_ticks':ticks+1})[0],'identity_mismatch')
+    def test_resume_argv(self):
+        prefix = [b'/usr/bin/codex', b'exec', b'resume']
+        sid = self.sid.encode()
+        cases = [
+            (prefix + [sid], True),
+            (prefix + [b'--skip-git-repo-check', sid, b'-c', b'model=test'], True),
+            (prefix + [b'--skip-git-repo-check', b'other', sid], False),
+            (prefix + [b'--unknown', sid], False),
+            (prefix + [b'--skip-git-repo-check'], False),
+            (prefix + [b'other', b'exec', b'resume', sid], False),
+            ([b'/usr/bin/other'] + prefix[1:] + [sid], False),
+            ([b'codex', b'resume', b'exec', sid], False),
+            (prefix + [sid + b'-suffix'], False),
+        ]
+        for args, expected in cases:
+            with self.subTest(args=args):
+                self.assertEqual(s.matches_codex_resume(args, self.sid), expected)
+
+    def test_discover_process_resume_flag(self):
+        proc = self.p/'proc'; proc.mkdir()
+        def add(pid, sid):
+            d = proc/str(pid); d.mkdir()
+            (d/'cmdline').write_bytes(b'\x00'.join([b'/usr/bin/codex', b'exec', b'resume', b'--skip-git-repo-check', sid.encode(), b'-c', b'model=test']) + b'\x00')
+        add(10, self.sid)
+        add(11, 'another-session')
+        self.seat['discover_process'] = True
+        with patch.object(s, 'Path', return_value=proc), patch.object(s, 'proc_info', return_value=(42, 'S')):
+            self.assertEqual(s.process(self.seat), ('present', 10, 42))
+            add(12, self.sid)
+            self.assertEqual(s.process(self.seat), ('ambiguous', None, None))
+
     def test_gate_missing(self):
         self.assertEqual(s.overview(self.cfg,'a',now=self.now)['seats'][0]['workspace']['gate'],'unknown')
 
