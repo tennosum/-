@@ -1,0 +1,23 @@
+{
+  "threshold": 12,
+  "metadata_max_age_s": 120,
+  "mailbox_snapshot": null,
+  "seats": [
+    {
+      "id": "engineer-a",
+      "adapter": "codex-jsonl",
+      "log": "/absolute/path/to/current-session.jsonl",
+      "compact_event": "event_msg.context_compacted",
+      "selector_verified": false,
+      "pid": null,
+      "start_ticks": null
+    },
+    {
+      "id": "expert",
+      "adapter": "snapshot",
+      "snapshot": "/absolute/path/to/expert-state.json",
+      "pid": null,
+      "start_ticks": null
+    }
+  ]
+}
