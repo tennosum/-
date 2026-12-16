@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dragon Sentinel 0.2.0: local read-only metadata preflight."""
+"""Dragon Sentinel 0.2.1: local read-only metadata preflight."""
 import argparse
 import datetime as dt
 import hashlib
@@ -170,6 +170,21 @@ def proc_info(pid):
         return None, None
 
 
+def matches_codex_resume(args, sid):
+    # Match exact argv tokens, including the observed valueless resume option.
+    # Do not treat arbitrary option values or later prompt text as the SID.
+    if not args or args[0].rsplit(b'/', 1)[-1] != b'codex' or not sid:
+        return False
+    target = sid.encode()
+    for j in range(1, len(args) - 2):
+        if args[j:j+2] == [b'exec', b'resume']:
+            k = j + 2
+            if args[k:k+1] == [b'--skip-git-repo-check']:
+                k += 1
+            return args[k:k+1] == [target]
+    return False
+
+
 def process(seat):
     pid, ticks = count(seat.get('pid')), count(seat.get('start_ticks'))
     sid = seat.get('session_id')
@@ -183,10 +198,7 @@ def process(seat):
                     continue
                 try:
                     args = read(str(p / 'cmdline'), 65536).split(b'\0')
-                    if not args or args[0].rsplit(b'/', 1)[-1] != b'codex':
-                        continue
-                    target = [b'exec', b'resume', sid.encode()]
-                    if any(args[j:j+3] == target for j in range(len(args)-2)):
+                    if matches_codex_resume(args, sid):
                         t, state = proc_info(int(p.name))
                         if t is not None and state not in ('Z', 'X'):
                             matches.append((int(p.name), t))
