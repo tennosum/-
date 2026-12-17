@@ -50,3 +50,10 @@ python pack.py "D:\Mei\stage\Content" "D:\Mei\release" --unrealpak "D:\UE_4.26\E
 已用原始导出目录执行检查，用 Blender 4.3.2 合成网格验证转移和存盘，用模拟文件验证打包清单。尚待验证 KKBP 导入、真实角色绑定、UE 烘焙、UnrealPak 和游戏运行。
 
 工程参考见 [Sifu 换模技术记录](https://github.com/ccd775/GameModdingKnowledge/tree/main/games/sifu)。公开仓库仅提交工具、测试和文档。角色、游戏资源和构建产物留在仓库外。
+
+
+### 公开复核资产例外
+
+- `Sifu-Mei/models/Mei-Bound-v2.fbx` 是 2026-12-15 明确加入的当前绑定结果复核文件，仅用于风格与绑定检查，不是可安装模组，也不是原始导出素材归档。
+- 该文件是本仓库对 FBX 默认忽略规则的一项明确例外。其他原始模型、贴图、导出目录与构建产物仍留在仓库外；新增 FBX 不应自动跟随此例外。
+- 对应文件说明见 [Sifu-Mei/models/README.md](Sifu-Mei/models/README.md)。
